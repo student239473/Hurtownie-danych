@@ -1,86 +1,84 @@
-# Infinite-scroll demo spider
+# Scrapery
 
-The `infinite_scroll` spider demonstrates Selenium scrolling on the public
-Scrapy practice page `https://infiniteajaxscroll.com/examples/articles/`.
-It is separate from the news spiders and the PAP spider.
+## Pliki
 
-Install the project dependencies from the repository root:
+| Plik | Do czego służy |
+| --- | --- |
+| `.gitignore` | Pomija w Git m.in. środowisko `.venv` i pliki cache Pythona. |
+| `.python-version` | Wskazuje Python 3.14 dla `uv`. |
+| `README.md` | Ta instrukcja. |
+| `pyproject.toml` | Wersja Pythona, zależność Scrapy i konfiguracja projektu. |
+| `uv.lock` | Dokładne wersje zależności instalowane przez `uv sync`. |
+| `requirements.txt` | Alternatywna lista zależności dla `pip`. |
+| `scraper\scrapy.cfg` | Wskazuje Scrapy moduł z ustawieniami projektu. |
+| `scraper\scraper\__init__.py` | Oznacza pakiet projektu Scrapy. |
+| `scraper\scraper\settings.py` | Ustawia robots.txt, opóźnienie, liczbę równoległych żądań i kodowanie wyniku. |
+| `scraper\scraper\spiders\__init__.py` | Oznacza pakiet, w którym Scrapy wyszukuje scrapery. |
+| `scraper\scraper\spiders\books.py` | Pobiera dane z demonstracyjnego Books to Scrape. |
+| `scraper\scraper\spiders\pap.py` | Scraper artykułów PAP. |
+| `src\hurtownie_danych\__init__.py` | Punkt wejścia komendy `hurtownie-danych` z `pyproject.toml` (wypisuje tekst powitalny). |
+| `books.jsonl` | Wynik scrapera Books to Scrape; jeden rekord JSON na linię. |
+| `pap.jsonl` | Plik wynikowy scrapera PAP; może być pusty, jeśli PAP zwróci błąd. |
+
+## Uruchamianie
+
+W PowerShell, w katalogu repozytorium:
 
 ```powershell
+cd D:\Hurtownie-danych
 uv sync
+cd scraper
 ```
 
-Alternatively, install the pinned Python dependencies with pip:
+Wszystkie książki (do końca katalogu lub do osiągnięcia limitu):
 
 ```powershell
-python -m pip install -r requirements.txt
+uv run --project .. scrapy crawl books -O ..\books.jsonl
 ```
 
-Use Python 3.14 or newer, as required by `pyproject.toml`.
-
-Activate the virtual environment in PowerShell (the execution policy change
-applies only to the current terminal):
+PAP:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-.\.venv\Scripts\Activate.ps1
+uv run --project .. scrapy crawl pap -O ..\pap.jsonl
 ```
 
-The Selenium spider uses Chrome for Testing and its matching ChromeDriver.
-Set both paths in PowerShell:
+Opcjonalnie komendę powitalną projektu uruchomisz z katalogu głównego:
 
 ```powershell
-$env:CHROME_BINARY_PATH = "C:\path\to\chrome.exe"
-$env:CHROMEDRIVER_PATH = "C:\path\to\chromedriver.exe"
+uv run hurtownie-danych
 ```
 
-Run the spider from the `scraper` directory:
+## Limity
+
+Scraper książek ma domyślny limit wyniku **50 MiB**. Przed zapisaniem każdego
+rekordu sprawdza jego rozmiar i kończy pracę, jeśli kolejny rekord przekroczyłby
+limit. Używaj `-O`, które nadpisuje plik; `-o` dopisuje dane do istniejącego
+pliku, więc jego wcześniejsza zawartość nie jest wliczana do limitu.
+
+Zmień maksymalny rozmiar pliku na 10 MiB:
 
 ```powershell
-uv run --project .. scrapy crawl infinite_scroll -O ..\infinite_scroll.jsonl
+uv run --project .. scrapy crawl books -a max_output_mib=10 -O ..\books.jsonl
 ```
 
-## News spiders
-
-The project includes ten independent news spiders:
-
-| Spider | Source | Data |
-| --- | --- | --- |
-| `hacker_news` | [Hacker News](https://news.ycombinator.com/) | Front-page story titles, links, scores, authors, timestamps, and comment counts |
-| `bbc_news_rss` | [BBC News RSS](https://feeds.bbci.co.uk/news/rss.xml) | Feed titles, summaries, links, publication dates, and thumbnails |
-| `npr_news` | [NPR News RSS](https://feeds.npr.org/1001/rss.xml) | News feed entries |
-| `dw_news` | [DW News RSS](https://rss.dw.com/rdf/rss-en-all) | News feed entries |
-| `al_jazeera_news` | [Al Jazeera RSS](https://www.aljazeera.com/xml/rss/all.xml) | News feed entries |
-| `france24_news` | [France 24 RSS](https://www.france24.com/en/rss) | News feed entries |
-| `euronews` | [Euronews RSS](https://www.euronews.com/rss?level=theme&name=news) | News feed entries |
-| `sky_news` | [Sky News RSS](https://feeds.skynews.com/feeds/rss/world.xml) | World news feed entries |
-| `nyt_world_news` | [New York Times World RSS](https://rss.nytimes.com/services/xml/rss/nyt/World.xml) | World news feed entries |
-| `pbs_news` | [PBS NewsHour RSS](https://www.pbs.org/newshour/feeds/rss/headlines) | News feed entries |
-
-Run these commands from the `scraper` directory. They write JSON Lines output
-files into the repository root:
+Ogranicz liczbę stron katalogu do 5 (po 20 książek na stronę, maksymalnie około
+100 rekordów):
 
 ```powershell
-uv run --project .. scrapy crawl hacker_news -O ..\hacker_news.jsonl
-uv run --project .. scrapy crawl bbc_news_rss -O ..\bbc_news.jsonl
-uv run --project .. scrapy crawl npr_news -O ..\npr_news.jsonl
-uv run --project .. scrapy crawl dw_news -O ..\dw_news.jsonl
-uv run --project .. scrapy crawl al_jazeera_news -O ..\al_jazeera_news.jsonl
-uv run --project .. scrapy crawl france24_news -O ..\france24_news.jsonl
-uv run --project .. scrapy crawl euronews -O ..\euronews.jsonl
-uv run --project .. scrapy crawl sky_news -O ..\sky_news.jsonl
-uv run --project .. scrapy crawl nyt_world_news -O ..\nyt_world_news.jsonl
-uv run --project .. scrapy crawl pbs_news -O ..\pbs_news.jsonl
+uv run --project .. scrapy crawl books -a max_pages=5 -O ..\books.jsonl
 ```
 
-Hacker News has a 30-second crawl delay in its `robots.txt`; the spider uses
-that delay and reads one front-page listing by default. To read more listing
-pages, pass a positive page count with `-a pages=2`.
+Możesz połączyć oba limity:
 
-The BBC spider reads the RSS feed rather than crawling article pages. Follow
-the BBC's [RSS reuse terms](https://www.bbc.co.uk/usingthebbc/terms-of-use/#15metadataandrssfeeds)
-when using the results.
+```powershell
+uv run --project .. scrapy crawl books -a max_pages=5 -a max_output_mib=10 -O ..\books.jsonl
+```
 
-The eight additional news spiders read public RSS/XML feeds (including DW's
-RSS 1.0/RDF feed); they do not call the Guardian API or crawl article pages.
-Respect each publisher's feed terms when storing or reusing its content.
+`max_output_mib` i `max_pages` muszą być dodatnimi liczbami całkowitymi. Tempo
+pobierania jest domyślnie ograniczone do jednego żądania na domenę naraz i
+jednosekundowej przerwy. Zwiększ przerwę dla wolniejszego, łagodniejszego
+pobierania, np.:
+
+```powershell
+uv run --project .. scrapy crawl books -s DOWNLOAD_DELAY=2 -O ..\books.jsonl
+```
